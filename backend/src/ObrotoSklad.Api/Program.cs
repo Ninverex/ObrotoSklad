@@ -83,14 +83,13 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddValidatorsFromAssemblyContaining<CreateProductDtoValidator>();
 builder.Services.AddFluentValidationAutoValidation();
 
+var origins = (builder.Configuration["Cors:Origins"] ?? "http://localhost:4200")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries);
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
-    {
-        policy.WithOrigins("http://localhost:4200")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
-    });
+        policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod());
 });
 
 var app = builder.Build();
