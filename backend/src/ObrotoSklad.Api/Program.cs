@@ -92,6 +92,8 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod());
 });
 
+builder.Services.AddHealthChecks();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -123,6 +125,8 @@ using (var scope = app.Services.CreateScope())
     
     await DbSeeder.SeedAsync(scope.ServiceProvider);
 }
+
+app.MapHealthChecks("/health");
 
 app.MapControllers();
 
