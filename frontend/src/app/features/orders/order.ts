@@ -125,6 +125,8 @@ import { Order } from './order.model';
     .badge.StockReserved { background: #fef3c7; }
     .badge.Fulfilled { background: #dcfce7; }
     .badge.Cancelled { background: #fee2e2; }
+    .badge.Invoiced { background: #dbeafe; }
+    .badge.OnHold { background: #ffedd5; }
     .error { padding: 10px; background: #fee2e2; color: #b91c1c; border-radius: 6px; margin: 12px 0; }
   `,
 })
