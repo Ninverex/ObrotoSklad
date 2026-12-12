@@ -12,7 +12,10 @@ import { Customer } from './customer.model';
     <header class="top">
       <h1>Klienci</h1>
       <div>
+        <a routerLink="/orders">Zamówienia</a>
         <a routerLink="/products">Produkty</a>
+        <a routerLink="/warehouse">Magazyn</a>
+        <a routerLink="/invoices">Faktury</a>
         <span>Rola: {{ auth.role() }}</span>
         <button class="secondary" (click)="auth.logout()">Wyloguj</button>
       </div>
@@ -105,7 +108,8 @@ export class Customers implements OnInit {
         this.form.reset();
         this.load();
       },
-      error: () => this.error.set('Nie udało się dodać klienta (sprawdź poprawność danych).'),
+      error: (err) =>
+        this.error.set(err.error?.error ?? 'Nie udało się dodać klienta (sprawdź poprawność danych).'),
     });
   }
 
@@ -113,7 +117,8 @@ export class Customers implements OnInit {
     this.error.set(null);
     this.service.delete(id).subscribe({
       next: () => this.load(),
-      error: () => this.error.set('Nie można usunąć klienta (może mieć zamówienia).'),
+      error: (err) =>
+        this.error.set(err.error?.error ?? 'Nie można usunąć klienta (może mieć zamówienia).'),
     });
   }
 }
