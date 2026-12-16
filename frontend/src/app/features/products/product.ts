@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -35,6 +35,13 @@ import { Product } from './product.model';
       <button type="submit" [disabled]="form.invalid">Dodaj</button>
     </form>
 
+    <input
+      class="search"
+      placeholder="Szukaj po nazwie lub SKU..."
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+    />
+
     <table>
       <thead>
         <tr>
@@ -42,7 +49,7 @@ import { Product } from './product.model';
         </tr>
       </thead>
       <tbody>
-        @for (p of products(); track p.id) {
+        @for (p of filtered(); track p.id) {
           <tr>
             <td>{{ p.id }}</td>
             <td>{{ p.sku }}</td>
@@ -63,6 +70,7 @@ import { Product } from './product.model';
     .top { display: flex; justify-content: space-between; align-items: center; }
     .top span, .top a { margin-right: 12px; color: #6b7280; }
     .add { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
+    .search { width: 100%; max-width: 320px; margin-bottom: 12px; }
     input { padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; }
     button { padding: 8px 14px; border: none; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; }
     button:disabled { background: #93c5fd; cursor: not-allowed; }
@@ -80,6 +88,15 @@ export class Products implements OnInit {
 
   products = signal<Product[]>([]);
   error = signal<string | null>(null);
+  query = signal('');
+
+  filtered = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    if (!q) return this.products();
+    return this.products().filter(
+      (p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q),
+    );
+  });
 
   form = this.fb.nonNullable.group({
     sku: ['', [Validators.required, Validators.maxLength(50)]],
