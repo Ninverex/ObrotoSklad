@@ -132,11 +132,13 @@ export class Products implements OnInit {
   }
 
   remove(id: number): void {
-    this.error.set(null);
-    this.service.delete(id).subscribe({
-      next: () => this.load(),
-      error: (err) =>
-        this.error.set(err.error?.error ?? 'Nie można usunąć produktu (może mieć powiązane zamówienia).'),
-    });
-  }
+  if (!confirm('Na pewno usunąć ten produkt?')) return;
+
+  this.error.set(null);
+  this.service.delete(id).subscribe({
+    next: () => this.load(),
+    error: (err) =>
+      this.error.set(err.error?.error ?? 'Nie można usunąć produktu (może mieć powiązane zamówienia).'),
+  });
+}
 }
