@@ -30,7 +30,7 @@ import { Order } from './order.model';
             <button class="success" (click)="run(orderService.fulfill(o.id), 'Nie udało się zrealizować zamówienia.')">Zrealizuj</button>
           }
           @if ((o.status === 'Draft' || o.status === 'StockReserved') && canSell()) {
-            <button class="danger" (click)="run(orderService.cancel(o.id), 'Nie udało się anulować zamówienia.')">Anuluj</button>
+            <button class="danger" (click)="cancel(o.id)">Anuluj</button>
           }
         </div>
       </header>
@@ -85,6 +85,8 @@ import { Order } from './order.model';
     .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; background: #e5e7eb; }
     .badge.StockReserved { background: #fef3c7; }
     .badge.Fulfilled { background: #dcfce7; }
+    .badge.Invoiced { background: #dbeafe; }
+    .badge.OnHold { background: #ffedd5; }
     .badge.Cancelled { background: #fee2e2; }
     .error { padding: 10px; background: #fee2e2; color: #b91c1c; border-radius: 6px; margin: 12px 0; }
   `,
@@ -113,6 +115,12 @@ export class OrderDetail implements OnInit {
       next: (data) => this.order.set(data),
       error: () => this.error.set('Nie znaleziono zamówienia.'),
     });
+  }
+
+  cancel(id: number): void {
+    if (!confirm('Na pewno anulować to zamówienie?')) return;
+
+    this.run(this.orderService.cancel(id), 'Nie udało się anulować zamówienia.');
   }
 
   run(request: Observable<Order>, fallback: string): void {

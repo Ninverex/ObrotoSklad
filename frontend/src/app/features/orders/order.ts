@@ -219,7 +219,9 @@ export class Orders implements OnInit {
   }
 
   cancel(id: number): void {
-    this.runAction(this.orderService.cancel(id), 'Nie udało się anulować zamówienia.');
+  if (!confirm('Na pewno anulować to zamówienie?')) return;
+
+  this.runAction(this.orderService.cancel(id), 'Nie udało się anulować zamówienia.');
   }
 
   private runAction(request: ReturnType<OrderService['confirm']>, fallback: string): void {
