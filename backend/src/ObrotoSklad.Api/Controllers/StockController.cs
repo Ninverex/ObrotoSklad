@@ -9,6 +9,7 @@ namespace ObrotoSklad.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class StockController : ControllerBase
     {
         public readonly IStockService _stockService;

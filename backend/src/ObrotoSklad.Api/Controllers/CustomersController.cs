@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ObrotoSklad.Application.Customers;
 
@@ -5,6 +6,7 @@ namespace ObrotoSklad.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class CustomersController : ControllerBase
     {
         public readonly ICustomerService _customerService;
