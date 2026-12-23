@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ObrotoSklad.Domain;
 using ObrotoSklad.Domain.Entities;
 using ObrotoSklad.Infrastructure.Database;
 

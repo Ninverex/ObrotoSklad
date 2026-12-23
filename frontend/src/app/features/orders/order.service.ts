@@ -13,6 +13,10 @@ export class OrderService {
     return this.http.get<Order[]>(this.url);
   }
 
+  getById(id: number): Observable<Order> {
+    return this.http.get<Order>(`${this.url}/${id}`);
+  }
+
   create(request: CreateOrderRequest): Observable<Order> {
     return this.http.post<Order>(this.url, request);
   }

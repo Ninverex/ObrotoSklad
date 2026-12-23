@@ -3,7 +3,9 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { API_URL } from '../config';
-import { AuthResponse, LoginRequest, RegisterRequest } from '../models/auth.model';
+import { AuthResponse } from '../models/AuthResponse';
+import { LoginRequest } from '../models/LoginRequest';
+import { RegisterRequest } from '../models/RegisterRequest';
 
 const STORAGE_KEY = 'auth_session';
 
