@@ -1,7 +1,9 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { plural } from '../../shared/format';
+import { movementType } from '../../shared/status';
 import { StockService } from './stock.service';
 import { StockItem, StockMovement } from './stock.model';
 
@@ -9,78 +11,132 @@ import { StockItem, StockMovement } from './stock.model';
   selector: 'app-warehouse',
   imports: [RouterLink, DatePipe],
   template: `
-    <header class="top">
-      <h1>Magazyn</h1>
-      <div>
-        <a routerLink="/products">Produkty</a>
-        <a routerLink="/customers">Klienci</a>
-        <span>Rola: {{ auth.role() }}</span>
-        <button class="secondary" (click)="auth.logout()">Wyloguj</button>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="error">{{ error() }}</div>
-    }
-
-    <table>
-      <thead>
-        <tr>
-          <th>SKU</th><th>Produkt</th><th>Na stanie</th><th>Zarezerwowane</th><th>Dostępne</th>
-          <th>Przyjmij towar</th><th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (s of items(); track s.productId) {
-          <tr>
-            <td>{{ s.productSku }}</td>
-            <td>{{ s.productName }}</td>
-            <td>{{ s.quantityOnHand }}</td>
-            <td>{{ s.quantityReserved }}</td>
-            <td><strong>{{ s.quantityAvailable }}</strong></td>
-            <td>
-              <input #qty type="number" min="1" placeholder="Ilość" />
-              <button (click)="receive(s.productId, +qty.value); qty.value = ''">Przyjmij</button>
-            </td>
-            <td><button class="secondary" (click)="showHistory(s)">Historia</button></td>
-          </tr>
-        } @empty {
-          <tr><td colspan="7">Brak pozycji magazynowych.</td></tr>
-        }
-      </tbody>
-    </table>
-
-    @if (selected()) {
-      <h2>Historia ruchów: {{ selected()!.productName }}</h2>
-      <table>
-        <thead>
-          <tr><th>Data</th><th>Typ</th><th>Ilość</th><th>Zamówienie</th></tr>
-        </thead>
-        <tbody>
-          @for (m of history(); track m.id) {
-            <tr>
-              <td>{{ m.createdAt | date: 'dd.MM.yyyy HH:mm' }}</td>
-              <td>{{ m.type }}</td>
-              <td>{{ m.quantity }}</td>
-              <td>{{ m.orderId ?? '-' }}</td>
-            </tr>
-          } @empty {
-            <tr><td colspan="4">Brak ruchów.</td></tr>
+    <div class="page">
+      <header class="page-head">
+        <div>
+          <h1>Magazyn</h1>
+          @if (!loading()) {
+            <p>{{ summary() }}</p>
           }
-        </tbody>
-      </table>
-    }
+        </div>
+      </header>
+
+      @if (error()) {
+        <div class="alert" role="alert">{{ error() }}</div>
+      }
+
+      <div class="panel table-wrap">
+        <table class="data-table stacked">
+          <thead>
+            <tr>
+              <th>Produkt</th>
+              <th class="num">Na stanie</th>
+              <th class="num"><i class="key reserved"></i>Zarezerwowane</th>
+              <th class="num"><i class="key"></i>Dostępne</th>
+              <th>Przyjęcie towaru</th>
+              <th><span class="sr-only">Historia</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of items(); track s.productId) {
+              <tr [class.selected]="selected()?.productId === s.productId">
+                <td>
+                  <span class="strong">{{ s.productName }}</span>
+                  <span class="sub">{{ s.productSku }}</span>
+                </td>
+                <td class="num" data-label="Na stanie">{{ s.quantityOnHand }}</td>
+                <td class="num" data-label="Zarezerwowane" [class.has-reserved]="s.quantityReserved > 0">{{ s.quantityReserved }}</td>
+                <td class="num" data-label="Dostępne">
+                  <div>
+                    <span class="available">{{ s.quantityAvailable }}</span>
+                    <span class="bar" [class.none]="s.quantityOnHand <= 0" aria-hidden="true">
+                      <i [style.width.%]="availableShare(s)"></i>
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <div class="receive">
+                    <input
+                      #qty
+                      class="input"
+                      type="number"
+                      min="1"
+                      placeholder="Ilość"
+                      [attr.aria-label]="'Ilość do przyjęcia: ' + s.productName"
+                      (keyup.enter)="receive(s.productId, +qty.value); qty.value = ''"
+                    />
+                    <button type="button" class="btn btn-sm" (click)="receive(s.productId, +qty.value); qty.value = ''">
+                      Przyjmij
+                    </button>
+                  </div>
+                </td>
+                <td class="end">
+                  <button type="button" class="btn btn-sm btn-quiet" (click)="showHistory(s)">Historia</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty">
+                  {{ loading() ? 'Ładowanie stanów…' : 'Magazyn jest pusty. Nowy produkt pojawia się tu ze stanem 0.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (selected(); as product) {
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Historia ruchów: {{ product.productName }}</h2>
+            <button type="button" class="btn btn-sm btn-quiet" (click)="selected.set(null)">Zamknij</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table stacked">
+              <thead>
+                <tr><th>Data</th><th>Rodzaj</th><th class="num">Ilość</th><th>Zamówienie</th></tr>
+              </thead>
+              <tbody>
+                @for (m of history(); track m.id) {
+                  <tr>
+                    <td class="nowrap">{{ m.createdAt | date: 'dd.MM.yyyy, HH:mm' }}</td>
+                    <td data-label="Rodzaj"><span class="badge" [class]="movement(m.type).tone">{{ movement(m.type).label }}</span></td>
+                    <td class="num" data-label="Ilość">{{ movement(m.type).sign }}{{ m.quantity }}</td>
+                    <td>
+                      @if (m.orderId) {
+                        <a [routerLink]="['/orders', m.orderId]">Pokaż zamówienie</a>
+                      } @else {
+                        <span class="sub">bez zamówienia</span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4" class="empty">Ten produkt nie ma jeszcze ruchów magazynowych.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    </div>
   `,
   styles: `
-    :host { display: block; max-width: 1100px; margin: 24px auto; padding: 0 16px; }
-    .top { display: flex; justify-content: space-between; align-items: center; }
-    .top span, .top a { margin-right: 12px; color: #6b7280; }
-    input { width: 80px; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; margin-right: 6px; }
-    button { padding: 6px 12px; border: none; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; }
-    button.secondary { background: #6b7280; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e5e7eb; }
-    .error { padding: 10px; background: #fee2e2; color: #b91c1c; border-radius: 6px; margin: 12px 0; }
+    .key { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 1px; background: var(--rack); }
+    .key.reserved { background: var(--beam); }
+    .has-reserved { color: var(--warn); font-weight: 600; }
+    .available { font: 700 1.25rem/1.1 var(--font-display); }
+    .bar { display: block; width: 92px; height: 5px; margin: 4px 0 0 auto; background: var(--beam); }
+    .bar.none { background: var(--line); }
+    .bar i { display: block; height: 100%; background: var(--rack); }
+    .receive { display: flex; gap: 6px; }
+    .receive .input { width: 76px; min-height: 31px; }
+    .data-table tbody tr.selected { background: var(--info-bg); }
+
+    @media screen and (max-width: 860px) {
+      .receive { padding: 6px 0; }
+      .receive .input { width: 110px; min-height: 38px; }
+      .receive .btn { min-height: 38px; }
+    }
   `,
 })
 export class Warehouse implements OnInit {
@@ -91,6 +147,18 @@ export class Warehouse implements OnInit {
   history = signal<StockMovement[]>([]);
   selected = signal<StockItem | null>(null);
   error = signal<string | null>(null);
+  loading = signal(true);
+  movement = movementType;
+
+  summary = computed(() => {
+    const reserved = this.items().filter((s) => s.quantityReserved > 0).length;
+    const text = plural(this.items().length, 'pozycja', 'pozycje', 'pozycji');
+    return reserved ? `${text}, z rezerwacją: ${reserved}` : text;
+  });
+
+  availableShare(item: StockItem): number {
+    return item.quantityOnHand > 0 ? (Math.max(item.quantityAvailable, 0) / item.quantityOnHand) * 100 : 0;
+  }
 
   ngOnInit(): void {
     this.load();
@@ -98,8 +166,14 @@ export class Warehouse implements OnInit {
 
   load(): void {
     this.service.getAll().subscribe({
-      next: (data) => this.items.set(data),
-      error: () => this.error.set('Nie udało się pobrać stanów magazynowych.'),
+      next: (data) => {
+        this.items.set(data);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('Nie udało się pobrać stanów magazynowych.');
+        this.loading.set(false);
+      },
     });
   }
 

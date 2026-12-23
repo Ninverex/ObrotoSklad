@@ -13,6 +13,10 @@ export class CustomerService {
     return this.http.get<Customer[]>(this.url);
   }
 
+  getById(id: number): Observable<Customer> {
+    return this.http.get<Customer>(`${this.url}/${id}`);
+  }
+
   create(request: CreateCustomerRequest): Observable<Customer> {
     return this.http.post<Customer>(this.url, request);
   }

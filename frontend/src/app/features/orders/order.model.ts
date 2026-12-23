@@ -3,9 +3,9 @@ export type OrderStatus =
   | 'Confirmed'
   | 'StockReserved'
   | 'OnHold'
-  | 'Fulfilled'
+  | 'Fullfiled' // taka pisownia jest w enumie backendu
   | 'Invoiced'
-  | 'Cancelled';
+  | 'Canceled';
 
 export interface OrderItem {
   productId: number;

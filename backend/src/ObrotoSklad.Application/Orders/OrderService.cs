@@ -23,7 +23,7 @@ public class OrderService : IOrderService
     public async Task<OrderDto> CancelAsync(int orderId, string userId)
     {
         var order = await _context.Orders
-                                .Include(o => o.Items)
+                                .Include(o => o.Items).ThenInclude(i => i.Product)
                                 .Include(o => o.Customer)
                                 .FirstOrDefaultAsync(o => o.Id == orderId);
 

@@ -1,102 +1,107 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { MoneyPipe } from '../../shared/format';
+import { OrderProgress } from '../../shared/order-progress';
+import { InvoiceService } from '../invoices/invoice.service';
 import { OrderService } from './order.service';
 import { Order } from './order.model';
 
 @Component({
   selector: 'app-order-detail',
-  imports: [RouterLink, DatePipe, DecimalPipe],
+  imports: [RouterLink, MoneyPipe, OrderProgress],
   template: `
-    <a routerLink="/orders" class="back">← Wróć do zamówień</a>
+    <div class="page narrow">
+      <nav class="crumbs"><a routerLink="/orders">Zamówienia</a> / {{ order()?.orderNumber }}</nav>
 
-    @if (error()) {
-      <div class="error">{{ error() }}</div>
-    }
+      @if (error()) {
+        <div class="alert" role="alert">{{ error() }}</div>
+      }
 
-    @if (order(); as o) {
-      <header class="head">
-        <div>
-          <h1>{{ o.orderNumber }}</h1>
-          <span class="badge" [class]="o.status">{{ o.status }}</span>
-        </div>
-        <div class="actions">
-          @if (o.status === 'Draft' && canSell()) {
-            <button (click)="run(orderService.confirm(o.id), 'Nie udało się potwierdzić zamówienia.')">Potwierdź</button>
-          }
-          @if (o.status === 'StockReserved' && canWarehouse()) {
-            <button class="success" (click)="run(orderService.fulfill(o.id), 'Nie udało się zrealizować zamówienia.')">Zrealizuj</button>
-          }
-          @if ((o.status === 'Draft' || o.status === 'StockReserved') && canSell()) {
-            <button class="danger" (click)="cancel(o.id)">Anuluj</button>
-          }
-        </div>
-      </header>
+      @if (order(); as o) {
+        <header class="page-head">
+          <div>
+            <h1>{{ o.orderNumber }}</h1>
+            <p>Klient: {{ o.customerName }}</p>
+          </div>
+          <div class="head-actions">
+            @if (invoiceId(); as invoice) {
+              <a class="btn btn-quiet" [routerLink]="['/invoices', invoice]">Zobacz fakturę</a>
+            }
+            @if (o.status === 'Draft' && canSell()) {
+              <button type="button" class="btn" (click)="run(orderService.confirm(o.id), 'Nie udało się potwierdzić zamówienia.')">
+                Potwierdź
+              </button>
+            }
+            @if (o.status === 'StockReserved' && canWarehouse()) {
+              <button type="button" class="btn btn-go" (click)="run(orderService.fulfill(o.id), 'Nie udało się zrealizować zamówienia.')">
+                Zrealizuj
+              </button>
+            }
+            @if ((o.status === 'Draft' || o.status === 'StockReserved') && canSell()) {
+              <button type="button" class="btn btn-danger" (click)="cancel(o.id)">Anuluj</button>
+            }
+          </div>
+        </header>
 
-      <dl class="info">
-        <dt>Klient</dt><dd>{{ o.customerName }}</dd>
-        <dt>Utworzono</dt><dd>{{ o.createdAt | date: 'dd.MM.yyyy HH:mm' }}</dd>
-        <dt>Potwierdzono</dt>
-        <dd>{{ o.confirmedAt ? (o.confirmedAt | date: 'dd.MM.yyyy HH:mm') : '-' }}</dd>
-      </dl>
+        <section class="panel">
+          <div class="panel-body">
+            @if (o.status === 'Canceled') {
+              <p><span class="badge bad">Anulowane</span> Zamówienie nie będzie realizowane.</p>
+            } @else {
+              <app-order-progress
+                [status]="o.status"
+                [detailed]="true"
+                [createdAt]="o.createdAt"
+                [confirmedAt]="o.confirmedAt"
+              />
+            }
+          </div>
+        </section>
 
-      <table>
-        <thead>
-          <tr><th>Produkt</th><th>Ilość</th><th>Cena jedn.</th><th>Wartość</th></tr>
-        </thead>
-        <tbody>
-          @for (i of o.items; track i.productId) {
-            <tr>
-              <td>{{ i.productName }}</td>
-              <td>{{ i.quantity }}</td>
-              <td>{{ i.unitPrice | number: '1.2-2' }}</td>
-              <td>{{ i.lineTotal | number: '1.2-2' }}</td>
-            </tr>
-          }
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colspan="3"><strong>Razem</strong></td>
-            <td><strong>{{ o.totalValue | number: '1.2-2' }}</strong></td>
-          </tr>
-        </tfoot>
-      </table>
-    } @else if (!error()) {
-      <p>Ładowanie...</p>
-    }
-  `,
-  styles: `
-    :host { display: block; max-width: 800px; margin: 24px auto; padding: 0 16px; }
-    .back { color: #6b7280; text-decoration: none; }
-    .head { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
-    .head h1 { display: inline; margin-right: 12px; }
-    .actions { display: flex; gap: 8px; }
-    .info { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin: 16px 0; }
-    dt { color: #6b7280; }
-    dd { margin: 0; }
-    button { padding: 8px 14px; border: none; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; }
-    button.danger { background: #dc2626; }
-    button.success { background: #16a34a; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e5e7eb; }
-    tfoot td { border-bottom: none; }
-    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; background: #e5e7eb; }
-    .badge.StockReserved { background: #fef3c7; }
-    .badge.Fulfilled { background: #dcfce7; }
-    .badge.Invoiced { background: #dbeafe; }
-    .badge.OnHold { background: #ffedd5; }
-    .badge.Cancelled { background: #fee2e2; }
-    .error { padding: 10px; background: #fee2e2; color: #b91c1c; border-radius: 6px; margin: 12px 0; }
+        <section class="panel table-wrap">
+          <table class="data-table stacked">
+            <thead>
+              <tr>
+                <th>Produkt</th>
+                <th class="num">Ilość</th>
+                <th class="num">Cena netto</th>
+                <th class="num">Wartość netto</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of o.items; track $index) {
+                <tr>
+                  <td>{{ i.productName }}</td>
+                  <td class="num" data-label="Ilość">{{ i.quantity }}</td>
+                  <td class="num" data-label="Cena netto">{{ i.unitPrice | money }}</td>
+                  <td class="num" data-label="Wartość netto">{{ i.lineTotal | money }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3">Razem netto</td>
+                <td class="num">{{ o.totalValue | money }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </section>
+      } @else if (!error()) {
+        <p>Ładowanie…</p>
+      }
+    </div>
   `,
 })
 export class OrderDetail implements OnInit {
   orderService = inject(OrderService);
+  private invoiceService = inject(InvoiceService);
   private route = inject(ActivatedRoute);
   auth = inject(AuthService);
 
   order = signal<Order | null>(null);
+  invoiceId = signal<number | null>(null);
   error = signal<string | null>(null);
 
   canSell(): boolean {
@@ -110,11 +115,7 @@ export class OrderDetail implements OnInit {
   }
 
   ngOnInit(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.orderService.getById(id).subscribe({
-      next: (data) => this.order.set(data),
-      error: () => this.error.set('Nie znaleziono zamówienia.'),
-    });
+    this.load();
   }
 
   cancel(id: number): void {
@@ -126,8 +127,30 @@ export class OrderDetail implements OnInit {
   run(request: Observable<Order>, fallback: string): void {
     this.error.set(null);
     request.subscribe({
-      next: (data) => this.order.set(data),
-      error: (err) => this.error.set(err.error?.error ?? fallback),
+      next: (data) => this.show(data),
+      error: (err) => {
+        this.error.set(err.error?.error ?? fallback);
+        this.load();
+      },
     });
+  }
+
+  private load(): void {
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    this.orderService.getById(id).subscribe({
+      next: (data) => this.show(data),
+      error: () => this.error.set('Nie znaleziono zamówienia.'),
+    });
+  }
+
+  private show(order: Order): void {
+    this.order.set(order);
+
+    // Faktura powstaje przy realizacji; API zamówienia nie zwraca jej id.
+    if (order.status === 'Fullfiled' || order.status === 'Invoiced') {
+      this.invoiceService.getAll().subscribe((invoices) => {
+        this.invoiceId.set(invoices.find((i) => i.orderId === order.id)?.id ?? null);
+      });
+    }
   }
 }

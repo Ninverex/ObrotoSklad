@@ -15,6 +15,10 @@ public class InvoiceService : IInvoiceService
         _context = context;
     }
 
+    // Kwoty w bazie mają dwa miejsca po przecinku, więc zaokrąglamy już tutaj.
+    private static decimal Gross(decimal netAmount) =>
+        Math.Round(netAmount * 1.23m, 2, MidpointRounding.AwayFromZero);
+
     public async Task<InvoiceDto> GenerateFromOrderAsync(int orderId)
     {
         var order = await _context.Orders
@@ -49,7 +53,7 @@ public class InvoiceService : IInvoiceService
         {
             var netAmount = item.Quantity * item.UnitPrice;
             var vatRate = 23m;
-            var grossAmount = netAmount * 1.23m;
+            var grossAmount = Gross(netAmount);
 
             var invoiceItem = new InvoiceItem
             {
@@ -65,6 +69,10 @@ public class InvoiceService : IInvoiceService
             
         }
 
+        invoice.TotalNet = invoice.Items.Sum(i => i.NetAmount);
+        invoice.TotalGross = invoice.Items.Sum(i => i.GrossAmount);
+        invoice.TotalVat = invoice.TotalGross - invoice.TotalNet;
+
         _context.Invoices.Add(invoice);
         await _context.SaveChangesAsync();
 
@@ -75,7 +83,7 @@ public class InvoiceService : IInvoiceService
             item.UnitPrice,
             23m,
             item.Quantity * item.UnitPrice,
-            item.Quantity * item.UnitPrice * 1.23m)).ToList();
+            Gross(item.Quantity * item.UnitPrice))).ToList();
 
         return new InvoiceDto(
             invoice.Id,
@@ -108,9 +116,9 @@ public class InvoiceService : IInvoiceService
             invoice.IssueDate,
             invoice.DueDate,
             invoice.Status,
-            invoice.TotalNet,
-            invoice.TotalVat,
-            invoice.TotalGross,
+            invoice.Items.Sum(ii => ii.NetAmount),
+            invoice.Items.Sum(ii => ii.GrossAmount - ii.NetAmount),
+            invoice.Items.Sum(ii => ii.GrossAmount),
             invoice.Items.Select(ii => new InvoiceItemDto(
                 ii.ProductId,
                 ii.Product!.Name,
@@ -141,9 +149,9 @@ public class InvoiceService : IInvoiceService
             invoice.IssueDate,
             invoice.DueDate,
             invoice.Status,
-            invoice.TotalNet,
-            invoice.TotalVat,
-            invoice.TotalGross,
+            invoice.Items.Sum(ii => ii.NetAmount),
+            invoice.Items.Sum(ii => ii.GrossAmount - ii.NetAmount),
+            invoice.Items.Sum(ii => ii.GrossAmount),
             items);
     }
 }

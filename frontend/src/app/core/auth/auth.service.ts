@@ -21,6 +21,7 @@ export class AuthService {
   isLoggedIn = computed(() => this.session() !== null);
   role = computed(() => this.session()?.role ?? null);
   token = computed(() => this.session()?.token ?? null);
+  userName = computed(() => `${this.session()?.firstName ?? ''} ${this.session()?.lastName ?? ''}`.trim());
 
   constructor() {
     const stored = localStorage.getItem(STORAGE_KEY);
