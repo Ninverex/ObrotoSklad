@@ -1,11 +1,12 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
+import { InitialsPipe } from './format';
 import { roleLabel } from './status';
 
 @Component({
   selector: 'app-nav',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, InitialsPipe],
   template: `
     <a class="brand" routerLink="/orders">
       <img src="favicon.svg" alt="" width="30" height="30" />
@@ -25,8 +26,13 @@ import { roleLabel } from './status';
     </nav>
 
     <div class="account">
-      <span class="name">{{ auth.userName() }}</span>
-      <span class="role">{{ role() }}</span>
+      <div class="who">
+        <span class="avatar" aria-hidden="true">{{ auth.userName() | initials }}</span>
+        <div>
+          <span class="name">{{ auth.userName() }}</span>
+          <span class="role">{{ role() }}</span>
+        </div>
+      </div>
       <button type="button" (click)="auth.logout()">Wyloguj</button>
     </div>
   `,
@@ -42,8 +48,8 @@ import { roleLabel } from './status';
     nav a.active { background: var(--rack-dark); color: #fff; font-weight: 600; }
     nav a.active::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--beam); }
     .account { display: flex; flex-direction: column; margin-top: auto; padding: 14px 20px 0; border-top: 1px solid rgb(255 255 255 / 0.2); }
-    .name { font-weight: 600; overflow-wrap: anywhere; }
-    .role { color: rgb(255 255 255 / 0.72); font-size: 0.87rem; }
+    .name { display: block; font-weight: 600; overflow-wrap: anywhere; }
+    .role { display: block; color: rgb(255 255 255 / 0.72); font-size: 0.87rem; }
     button { align-self: flex-start; margin-top: 10px; padding: 4px 12px; border: 1px solid rgb(255 255 255 / 0.45); border-radius: 4px; cursor: pointer; font-weight: 500; }
     button:hover { background: rgb(255 255 255 / 0.1); }
 
@@ -51,7 +57,7 @@ import { roleLabel } from './status';
       :host { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; height: auto; padding: 12px 0 0; }
       .brand { grid-area: 1 / 1; padding: 0 14px; }
       .account { grid-area: 1 / 2; margin: 0; padding: 0 14px 0 0; border: 0; }
-      .name, .role { display: none; }
+      .who { display: none; }
       button { margin: 0; }
       nav { grid-area: 2 / 1 / 3 / 3; min-width: 0; flex-direction: row; overflow-x: auto; }
       nav a { padding: 9px 11px; font-size: 0.98rem; }

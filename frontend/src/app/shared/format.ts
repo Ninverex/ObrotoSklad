@@ -17,3 +17,12 @@ export function plural(count: number, one: string, few: string, many: string): s
   if (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)) return `${count} ${few}`;
   return `${count} ${many}`;
 }
+
+/** Inicjały do kółka przy nazwie, np. "Biuro Plus Sp. z o.o." to "BP". */
+@Pipe({ name: 'initials' })
+export class InitialsPipe implements PipeTransform {
+  transform(name: string | null | undefined): string {
+    const words = (name ?? '').split(/\s+/).map((word) => word.replace(/^[^\p{L}\p{N}]+/u, ''));
+    return words.filter(Boolean).slice(0, 2).map((word) => word[0].toLocaleUpperCase('pl')).join('');
+  }
+}

@@ -1,12 +1,13 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
+import { InitialsPipe } from '../../shared/format';
 import { CustomerService } from './customer.service';
 import { Customer } from './customer.model';
 
 @Component({
   selector: 'app-customers',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, InitialsPipe],
   template: `
     <div class="page">
       <header class="page-head">
@@ -70,8 +71,13 @@ import { Customer } from './customer.model';
             @for (c of customers(); track c.id) {
               <tr>
                 <td>
-                  <span class="strong">{{ c.name }}</span>
-                  <span class="sub">{{ c.address }}</span>
+                  <div class="who">
+                    <span class="avatar" aria-hidden="true">{{ c.name | initials }}</span>
+                    <div>
+                      <span class="strong">{{ c.name }}</span>
+                      <span class="sub">{{ c.address }}</span>
+                    </div>
+                  </div>
                 </td>
                 <td class="nowrap" data-label="NIP">{{ c.nip }}</td>
                 <td data-label="Email"><a [href]="'mailto:' + c.mail">{{ c.mail }}</a></td>

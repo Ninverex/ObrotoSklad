@@ -106,6 +106,10 @@
   .strong { font-weight: 600; }
   .nowrap { white-space: nowrap; }
 
+  /* kółko z inicjałami obok nazwy */
+  .who { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--info-bg); color: var(--rack-dark); font: 700 1rem/1 var(--font-display); letter-spacing: 0.02em; }
+
   /* buttons */
   .btn {
     display: inline-flex;
