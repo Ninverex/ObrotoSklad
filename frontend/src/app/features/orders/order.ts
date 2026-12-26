@@ -10,7 +10,16 @@ import { ProductService } from '../products/product.service';
 import { Customer } from '../customers/customer.model';
 import { Product } from '../products/product.model';
 import { OrderService } from './order.service';
-import { Order } from './order.model';
+import { Order, OrderStatus } from './order.model';
+
+/** Filtry nad listą: tylko statusy, które backend faktycznie nadaje. */
+const FILTERS: { status: OrderStatus | null; label: string }[] = [
+  { status: null, label: 'Wszystkie' },
+  { status: 'Draft', label: 'Szkice' },
+  { status: 'StockReserved', label: 'Zarezerwowane' },
+  { status: 'Fullfiled', label: 'Zrealizowane' },
+  { status: 'Canceled', label: 'Anulowane' },
+];
 
 @Component({
   selector: 'app-orders',
@@ -86,6 +95,17 @@ import { Order } from './order.model';
         </form>
       }
 
+      @if (orders().length) {
+        <div class="filters" role="group" aria-label="Filtr statusu zamówień">
+          @for (f of filters(); track f.label) {
+            <button type="button" class="chip" [attr.aria-pressed]="filter() === f.status" (click)="filter.set(f.status)">
+              {{ f.label }}
+              <span class="count">{{ f.count }}</span>
+            </button>
+          }
+        </div>
+      }
+
       <div class="panel table-wrap">
         <table class="data-table stacked">
           <thead>
@@ -99,7 +119,7 @@ import { Order } from './order.model';
             </tr>
           </thead>
           <tbody>
-            @for (o of sorted(); track o.id) {
+            @for (o of visible(); track o.id) {
               <tr>
                 <td>
                   <a class="strong nowrap" [routerLink]="['/orders', o.id]">{{ o.orderNumber }}</a>
@@ -131,7 +151,9 @@ import { Order } from './order.model';
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="empty">{{ loading() ? 'Ładowanie zamówień…' : 'Nie ma jeszcze zamówień.' }}</td>
+                <td colspan="6" class="empty">
+                  {{ loading() ? 'Ładowanie zamówień…' : filter() ? 'Brak zamówień o tym statusie.' : 'Nie ma jeszcze zamówień.' }}
+                </td>
               </tr>
             }
           </tbody>
@@ -140,6 +162,12 @@ import { Order } from './order.model';
     </div>
   `,
   styles: `
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); font-weight: 500; cursor: pointer; }
+    .chip:hover { border-color: var(--rack); }
+    .chip[aria-pressed='true'] { border-color: var(--rack); background: var(--rack); color: #fff; }
+    .count { min-width: 24px; padding: 0 6px; border-radius: 999px; background: var(--line-soft); color: var(--muted); font-size: 0.82rem; font-weight: 600; text-align: center; }
+    .chip[aria-pressed='true'] .count { background: rgb(255 255 255 / 0.2); color: #fff; }
     .client { max-width: 420px; margin-bottom: 14px; }
     .line { display: grid; grid-template-columns: minmax(0, 1fr) 92px 130px auto; gap: 10px; align-items: end; margin-bottom: 10px; }
     .line-value { padding-bottom: 8px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -172,7 +200,19 @@ export class Orders implements OnInit {
   loading = signal(true);
   formOpen = signal(false);
 
-  sorted = computed(() => [...this.orders()].sort((a, b) => b.id - a.id));
+  filter = signal<OrderStatus | null>(null);
+
+  // Najnowsze u góry, opcjonalnie tylko wybrany status.
+  visible = computed(() => {
+    const status = this.filter();
+    return this.orders()
+      .filter((o) => !status || o.status === status)
+      .sort((a, b) => b.id - a.id);
+  });
+
+  filters = computed(() =>
+    FILTERS.map((f) => ({ ...f, count: this.orders().filter((o) => !f.status || o.status === f.status).length })),
+  );
 
   summary = computed(() => {
     const all = this.orders();
@@ -262,6 +302,7 @@ export class Orders implements OnInit {
         this.form.reset({ customerId: 0 });
         this.lines.clear();
         this.lines.push(this.newLine());
+        this.filter.set(null); // nowy szkic ma być od razu widoczny
         this.load();
       },
       error: (err) => this.error.set(err.error?.error ?? 'Nie udało się utworzyć zamówienia.'),
