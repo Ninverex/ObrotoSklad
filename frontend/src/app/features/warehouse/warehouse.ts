@@ -7,6 +7,9 @@ import { movementType } from '../../shared/status';
 import { StockService } from './stock.service';
 import { StockItem, StockMovement } from './stock.model';
 
+/** Poniżej tylu dostępnych sztuk produkt liczy się jako do uzupełnienia. */
+const LOW_STOCK = 10;
+
 @Component({
   selector: 'app-warehouse',
   imports: [RouterLink, DatePipe],
@@ -43,6 +46,9 @@ import { StockItem, StockMovement } from './stock.model';
                 <td>
                   <span class="strong">{{ s.productName }}</span>
                   <span class="sub">{{ s.productSku }}</span>
+                  @if (stockLevel(s); as level) {
+                    <span class="badge level" [class]="level.tone">{{ level.label }}</span>
+                  }
                 </td>
                 <td class="num" data-label="Na stanie">{{ s.quantityOnHand }}</td>
                 <td class="num" data-label="Zarezerwowane" [class.has-reserved]="s.quantityReserved > 0">{{ s.quantityReserved }}</td>
@@ -124,6 +130,7 @@ import { StockItem, StockMovement } from './stock.model';
     .key { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 1px; background: var(--rack); }
     .key.reserved { background: var(--beam); }
     .has-reserved { color: var(--warn); font-weight: 600; }
+    .level { margin-top: 5px; }
     .available { font: 700 1.25rem/1.1 var(--font-display); }
     .bar { display: block; width: 92px; height: 5px; margin: 4px 0 0 auto; background: var(--beam); }
     .bar.none { background: var(--line); }
@@ -151,10 +158,19 @@ export class Warehouse implements OnInit {
   movement = movementType;
 
   summary = computed(() => {
-    const reserved = this.items().filter((s) => s.quantityReserved > 0).length;
-    const text = plural(this.items().length, 'pozycja', 'pozycje', 'pozycji');
-    return reserved ? `${text}, z rezerwacją: ${reserved}` : text;
+    const all = this.items();
+    const reserved = all.filter((s) => s.quantityReserved > 0).length;
+    const low = all.filter((s) => this.stockLevel(s)).length;
+    let text = plural(all.length, 'pozycja', 'pozycje', 'pozycji');
+    if (reserved) text += `, z rezerwacją: ${reserved}`;
+    if (low) text += `, do uzupełnienia: ${low}`;
+    return text;
   });
+
+  stockLevel(item: StockItem): { label: string; tone: 'warn' | 'bad' } | null {
+    if (item.quantityAvailable <= 0) return { label: 'Brak dostępnych', tone: 'bad' };
+    return item.quantityAvailable < LOW_STOCK ? { label: 'Kończy się', tone: 'warn' } : null;
+  }
 
   availableShare(item: StockItem): number {
     return item.quantityOnHand > 0 ? (Math.max(item.quantityAvailable, 0) / item.quantityOnHand) * 100 : 0;
