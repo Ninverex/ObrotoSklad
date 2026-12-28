@@ -56,47 +56,68 @@ import { Customer } from './customer.model';
         </form>
       }
 
-      <div class="panel table-wrap">
-        <table class="data-table stacked">
-          <thead>
-            <tr>
-              <th>Nazwa</th>
-              <th>NIP</th>
-              <th>Email</th>
-              <th>Telefon</th>
-              <th><span class="sr-only">Akcje</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (c of customers(); track c.id) {
+      <section class="panel">
+        <div class="panel-head">
+          <input
+            class="input search"
+            type="search"
+            aria-label="Szukaj klienta"
+            placeholder="Nazwa, NIP, adres lub kontakt"
+            [value]="query()"
+            (input)="query.set($any($event.target).value)"
+          />
+        </div>
+        <div class="table-wrap">
+          <table class="data-table stacked">
+            <thead>
               <tr>
-                <td>
-                  <div class="who">
-                    <span class="avatar" aria-hidden="true">{{ c.name | initials }}</span>
-                    <div>
-                      <span class="strong">{{ c.name }}</span>
-                      <span class="sub">{{ c.address }}</span>
+                <th>Nazwa</th>
+                <th>NIP</th>
+                <th>Email</th>
+                <th>Telefon</th>
+                <th><span class="sr-only">Akcje</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of filtered(); track c.id) {
+                <tr>
+                  <td>
+                    <div class="who">
+                      <span class="avatar" aria-hidden="true">{{ c.name | initials }}</span>
+                      <div>
+                        <span class="strong">{{ c.name }}</span>
+                        <span class="sub">{{ c.address }}</span>
+                      </div>
                     </div>
-                  </div>
-                </td>
-                <td class="nowrap" data-label="NIP">{{ c.nip }}</td>
-                <td data-label="Email"><a [href]="'mailto:' + c.mail">{{ c.mail }}</a></td>
-                <td class="nowrap" data-label="Telefon">{{ c.phoneNumber }}</td>
-                <td class="end">
-                  <button type="button" class="btn btn-sm btn-danger" (click)="remove(c.id)">Usuń</button>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="5" class="empty">
-                  {{ loading() ? 'Ładowanie klientów…' : 'Nie ma jeszcze klientów. Dodaj pierwszego przyciskiem u góry.' }}
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+                  </td>
+                  <td class="nowrap" data-label="NIP">{{ c.nip }}</td>
+                  <td data-label="Email"><a [href]="'mailto:' + c.mail">{{ c.mail }}</a></td>
+                  <td class="nowrap" data-label="Telefon">{{ c.phoneNumber }}</td>
+                  <td class="end">
+                    <button type="button" class="btn btn-sm btn-danger" (click)="remove(c.id)">Usuń</button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="empty">
+                    @if (loading()) {
+                      Ładowanie klientów…
+                    } @else if (query()) {
+                      Żaden klient nie pasuje do „{{ query() }}”.
+                    } @else {
+                      Nie ma jeszcze klientów. Dodaj pierwszego przyciskiem u góry.
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
+  `,
+  styles: `
+    .search { max-width: 320px; }
   `,
 })
 export class Customers implements OnInit {
@@ -108,6 +129,20 @@ export class Customers implements OnInit {
   error = signal<string | null>(null);
   loading = signal(true);
   formOpen = signal(false);
+  query = signal('');
+
+  filtered = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    if (!q) return this.customers();
+    // NIP i telefon bywają wpisywane z kreskami albo spacjami
+    const digits = q.replace(/[\s-]/g, '');
+    const numeric = /^\d+$/.test(digits);
+    return this.customers().filter(
+      (c) =>
+        [c.name, c.address, c.mail].some((value) => value.toLowerCase().includes(q)) ||
+        (numeric && [c.nip, c.phoneNumber].some((value) => value.replace(/[\s-]/g, '').includes(digits))),
+    );
+  });
 
   countText = computed(() => `Klientów w bazie: ${this.customers().length}`);
 
@@ -143,6 +178,7 @@ export class Customers implements OnInit {
     this.service.create(this.form.getRawValue()).subscribe({
       next: () => {
         this.form.reset();
+        this.query.set(''); // nowy klient ma być od razu widoczny
         this.load();
       },
       error: (err) =>
