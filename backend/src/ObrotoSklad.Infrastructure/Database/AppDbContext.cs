@@ -121,7 +121,7 @@ public class AppDbContext : IdentityDbContext<User>, IAppDbContext
         {
             entity.Property(c => c.Name)
                 .IsRequired()
-                .HasMaxLength(50);
+                .HasMaxLength(200);
             
             entity.Property(c => c.NIP)
                 .HasMaxLength(10);
