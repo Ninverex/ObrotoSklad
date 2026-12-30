@@ -14,6 +14,9 @@ public class CustomerService : ICustomerService
 
     public async Task<CustomerDto> CreateAsync(CreateCustomerDto dto)
     {
+        if (await _context.Customers.AnyAsync(c => c.NIP == dto.NIP))
+            throw new InvalidOperationException("Klient o podanym NIP-ie już istnieje.");
+
         var customer = new Customer
         {
             Name = dto.Name,

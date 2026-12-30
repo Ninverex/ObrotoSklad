@@ -40,7 +40,7 @@ import { Product } from './product.model';
               <label class="field">SKU <input class="input" formControlName="sku" /></label>
               <label class="field">Nazwa <input class="input" formControlName="name" /></label>
               <label class="field wide">Opis <input class="input" formControlName="description" /></label>
-              <label class="field">Jednostka <input class="input" formControlName="unit" placeholder="np. szt." /></label>
+              <label class="field">Jednostka <input class="input" formControlName="unit" maxlength="20" placeholder="np. szt." /></label>
               <label class="field">
                 Cena netto (zł)
                 <input class="input" type="number" min="0.01" step="0.01" formControlName="price" />
@@ -137,7 +137,7 @@ export class Products implements OnInit {
     sku: ['', [Validators.required, Validators.maxLength(50)]],
     name: ['', [Validators.required, Validators.maxLength(200)]],
     description: ['', Validators.maxLength(1000)],
-    unit: ['', Validators.required],
+    unit: ['', [Validators.required, Validators.maxLength(20)]],
     price: [0, [Validators.required, Validators.min(0.01)]],
   });
 

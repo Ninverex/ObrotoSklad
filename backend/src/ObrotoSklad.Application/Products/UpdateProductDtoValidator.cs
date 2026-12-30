@@ -11,7 +11,8 @@ public class UpdateProductDtoValidator : AbstractValidator<UpdateProductDto>
             .MaximumLength(200).WithMessage("Nazwa nie może przekraczać 200 znaków.");
 
         RuleFor(p => p.Unit)
-            .NotEmpty().WithMessage("Jednostka jest wymagana.");
+            .NotEmpty().WithMessage("Jednostka jest wymagana.")
+            .MaximumLength(20).WithMessage("Jednostka nie może przekraczać 20 znaków.");
 
         RuleFor(p => p.Price)
             .GreaterThan(0).WithMessage("Cena musi być większa od zera.");
