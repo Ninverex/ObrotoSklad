@@ -168,7 +168,7 @@ export class Products implements OnInit {
         this.load();
       },
       error: (err) =>
-        this.error.set(err.error?.error ?? 'Nie udało się dodać produktu (sprawdź, czy SKU jest unikalne).'),
+        this.error.set(err.error?.error ?? 'Nie udało się dodać produktu (sprawdź poprawność danych).'),
     });
   }
 

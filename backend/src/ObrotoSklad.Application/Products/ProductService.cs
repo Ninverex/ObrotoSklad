@@ -13,6 +13,9 @@ public class ProductService : IProductService
     }
     public async Task<ProductDto> CreateAsync(CreateProductDto dto)
     {
+        if (await _context.Products.AnyAsync(p => p.SKU == dto.SKU))
+            throw new InvalidOperationException("Produkt o podanym SKU już istnieje.");
+
         var product = new Product {
              SKU = dto.SKU, 
              Name = dto.Name, 
