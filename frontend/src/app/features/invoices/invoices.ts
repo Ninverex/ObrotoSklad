@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { downloadCsv } from '../../shared/csv';
 import { MoneyPipe, plural } from '../../shared/format';
 import { invoiceStatus } from '../../shared/status';
 import { Invoice } from './invoice.model';
@@ -20,14 +21,19 @@ import { InvoiceService } from './invoice.service';
             <p>Sprzedaż udokumentowana fakturami.</p>
           }
         </div>
-        <input
-          class="input search"
-          type="search"
-          aria-label="Szukaj faktury"
-          placeholder="Numer, nabywca lub zamówienie"
-          [value]="query()"
-          (input)="query.set($any($event.target).value)"
-        />
+        <div class="head-actions">
+          <input
+            class="input search"
+            type="search"
+            aria-label="Szukaj faktury"
+            placeholder="Numer, nabywca lub zamówienie"
+            [value]="query()"
+            (input)="query.set($any($event.target).value)"
+          />
+          <button type="button" class="btn btn-quiet" [disabled]="!filtered().length" (click)="exportCsv()">
+            Pobierz CSV
+          </button>
+        </div>
       </header>
 
       @if (error()) {
@@ -88,7 +94,8 @@ import { InvoiceService } from './invoice.service';
     </div>
   `,
   styles: `
-    .search { width: min(320px, 100%); }
+    .head-actions { max-width: 100%; }
+    .search { width: 320px; max-width: 100%; }
   `,
 })
 export class Invoices implements OnInit {
@@ -116,6 +123,24 @@ export class Invoices implements OnInit {
       .filter((f) => f.status !== 'Cancelled')
       .reduce((sum, f) => sum + f.totalGross, 0),
   );
+
+  /** Zapisuje to, co widać na liście (z uwzględnieniem wyszukiwania). */
+  exportCsv(): void {
+    downloadCsv(`faktury-${formatDate(new Date(), 'yyyy-MM-dd', 'en-US')}.csv`, [
+      ['Numer faktury', 'Zamówienie', 'Nabywca', 'Data wystawienia', 'Termin płatności', 'Netto', 'VAT', 'Brutto', 'Status'],
+      ...this.filtered().map((f) => [
+        f.invoiceNumber,
+        f.orderNumber,
+        f.customerName,
+        f.issueDate,
+        f.dueDate,
+        f.totalNet,
+        f.totalVat,
+        f.totalGross,
+        this.status(f.status).label,
+      ]),
+    ]);
+  }
 
   ngOnInit(): void {
     this.service.getAll().subscribe({
