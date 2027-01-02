@@ -9,6 +9,8 @@ public class InvoiceItem
     public Invoice? Invoice { get; set; }
     public int ProductId { get; set; }
     public Product? Product { get; set; }
+    // Nazwa towaru z chwili wystawienia faktury.
+    public required string ProductName { get; set; }
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }
     public decimal VatRate { get; set; }

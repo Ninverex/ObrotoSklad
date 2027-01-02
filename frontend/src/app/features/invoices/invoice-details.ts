@@ -2,12 +2,8 @@ import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { switchMap } from 'rxjs';
 import { MoneyPipe } from '../../shared/format';
 import { invoiceStatus } from '../../shared/status';
-import { Customer } from '../customers/customer.model';
-import { CustomerService } from '../customers/customer.service';
-import { OrderService } from '../orders/order.service';
 import { Invoice } from './invoice.model';
 import { InvoiceService } from './invoice.service';
 
@@ -41,10 +37,8 @@ import { InvoiceService } from './invoice.service';
             <section>
               <h2>Nabywca</h2>
               <p class="strong">{{ f.customerName }}</p>
-              @if (buyer(); as b) {
-                <p>{{ b.address }}</p>
-                <p>NIP {{ b.nip }}</p>
-              }
+              <p>{{ f.customerAddress }}</p>
+              <p>NIP {{ f.customerNip }}</p>
             </section>
             <dl>
               <dt>Data wystawienia</dt>
@@ -149,13 +143,10 @@ import { InvoiceService } from './invoice.service';
 })
 export class InvoiceDetail implements OnInit {
   private invoiceService = inject(InvoiceService);
-  private orderService = inject(OrderService);
-  private customerService = inject(CustomerService);
   private route = inject(ActivatedRoute);
   private title = inject(Title);
 
   invoice = signal<Invoice | null>(null);
-  buyer = signal<Customer | null>(null);
   error = signal<string | null>(null);
 
   status = computed(() => invoiceStatus(this.invoice()?.status ?? ''));
@@ -172,7 +163,6 @@ export class InvoiceDetail implements OnInit {
         this.invoice.set(invoice);
         // Przeglądarka proponuje tytuł karty jako nazwę pliku PDF.
         this.title.setTitle(`${invoice.invoiceNumber} | ObrotoSkład`);
-        this.loadBuyer(invoice.orderId);
       },
       error: () => this.error.set('Nie znaleziono faktury.'),
     });
@@ -180,16 +170,5 @@ export class InvoiceDetail implements OnInit {
 
   print(): void {
     window.print();
-  }
-
-  /** Faktura z API ma tylko nazwę nabywcy, więc adres i NIP bierzemy z klienta zamówienia. */
-  private loadBuyer(orderId: number): void {
-    this.orderService
-      .getById(orderId)
-      .pipe(switchMap((order) => this.customerService.getById(order.customerId)))
-      .subscribe({
-        next: (customer) => this.buyer.set(customer),
-        error: () => this.buyer.set(null),
-      });
   }
 }

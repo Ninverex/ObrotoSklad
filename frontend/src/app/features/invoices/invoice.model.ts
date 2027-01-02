@@ -16,6 +16,8 @@ export interface Invoice {
   orderId: number;
   orderNumber: string;
   customerName: string;
+  customerNip: string;
+  customerAddress: string;
   issueDate: string;
   dueDate: string;
   status: InvoiceStatus;

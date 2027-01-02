@@ -139,6 +139,12 @@ public class AppDbContext : IdentityDbContext<User>, IAppDbContext
             entity.HasIndex(i => i.InvoiceNumber)
                 .IsUnique();
 
+            entity.Property(i => i.BuyerName)
+                .HasMaxLength(200);
+
+            entity.Property(i => i.BuyerNip)
+                .HasMaxLength(10);
+
             entity.HasOne(i => i.Order)
                 .WithOne()
                 .HasForeignKey<Invoice>(i => i.OrderId)
@@ -162,6 +168,9 @@ public class AppDbContext : IdentityDbContext<User>, IAppDbContext
 
         builder.Entity<InvoiceItem> (entity =>
         {
+            entity.Property(ii => ii.ProductName)
+                .HasMaxLength(200);
+
              entity.Property(ii => ii.Quantity)
                 .IsRequired();
 

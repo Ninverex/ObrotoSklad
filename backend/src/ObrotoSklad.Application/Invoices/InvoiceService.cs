@@ -44,6 +44,9 @@ public class InvoiceService : IInvoiceService
         {
             OrderId = order.Id,
             InvoiceNumber = invoiceNumber,
+            BuyerName = order.Customer!.Name,
+            BuyerNip = order.Customer.NIP,
+            BuyerAddress = order.Customer.Address,
             IssueDate = DateOnly.FromDateTime(DateTime.UtcNow),
             DueDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(14)),
             Status = InvoiceStatus.Issued
@@ -58,6 +61,7 @@ public class InvoiceService : IInvoiceService
             var invoiceItem = new InvoiceItem
             {
                 ProductId = item.ProductId,
+                ProductName = item.Product!.Name,
                 Quantity = item.Quantity,
                 UnitPrice = item.UnitPrice,
                 VatRate = vatRate,
@@ -90,7 +94,9 @@ public class InvoiceService : IInvoiceService
             invoice.InvoiceNumber,
             invoice.OrderId,
             order.OrderNumber,
-            order.Customer!.Name,
+            invoice.BuyerName,
+            invoice.BuyerNip,
+            invoice.BuyerAddress,
             invoice.IssueDate,
             invoice.DueDate,
             invoice.Status,
@@ -102,9 +108,11 @@ public class InvoiceService : IInvoiceService
 
     public async Task<List<InvoiceDto>> GetAllAsync()
     {
+        // Bez sortowania baza może zwrócić wiersze w innej kolejności, np. po migracji.
         var allInvoices = await _context.Invoices
-            .Include(i => i.Items).ThenInclude(ii => ii.Product)
-            .Include(i => i.Order).ThenInclude(o => o!.Customer)
+            .Include(i => i.Items.OrderBy(ii => ii.Id))
+            .Include(i => i.Order)
+            .OrderBy(i => i.Id)
             .ToListAsync();
 
         return allInvoices.Select(invoice => new InvoiceDto(
@@ -112,7 +120,9 @@ public class InvoiceService : IInvoiceService
             invoice.InvoiceNumber,
             invoice.OrderId,
             invoice.Order!.OrderNumber,
-            invoice.Order!.Customer!.Name,
+            invoice.BuyerName,
+            invoice.BuyerNip,
+            invoice.BuyerAddress,
             invoice.IssueDate,
             invoice.DueDate,
             invoice.Status,
@@ -121,7 +131,7 @@ public class InvoiceService : IInvoiceService
             invoice.Items.Sum(ii => ii.GrossAmount),
             invoice.Items.Select(ii => new InvoiceItemDto(
                 ii.ProductId,
-                ii.Product!.Name,
+                ii.ProductName,
                 ii.Quantity,
                 ii.UnitPrice,
                 ii.VatRate,
@@ -133,19 +143,21 @@ public class InvoiceService : IInvoiceService
     public async Task<InvoiceDto?> GetByIdAsync(int id)
     {
         var invoice = await _context.Invoices
-                                .Include(i => i.Items).ThenInclude(ii => ii.Product)
-                                .Include(i => i.Order).ThenInclude(o => o!.Customer)
+                                .Include(i => i.Items.OrderBy(ii => ii.Id))
+                                .Include(i => i.Order)
                                 .FirstOrDefaultAsync(i => i.Id == id);
         if (invoice is null) return null;
 
-        var items = invoice.Items.Select(ii => new InvoiceItemDto(ii.ProductId, ii.Product!.Name, ii.Quantity, ii.UnitPrice, ii.VatRate, ii.NetAmount, ii.GrossAmount)).ToList();
+        var items = invoice.Items.Select(ii => new InvoiceItemDto(ii.ProductId, ii.ProductName, ii.Quantity, ii.UnitPrice, ii.VatRate, ii.NetAmount, ii.GrossAmount)).ToList();
 
         return new InvoiceDto(
             invoice.Id,
             invoice.InvoiceNumber,
             invoice.OrderId,
             invoice.Order!.OrderNumber,
-            invoice.Order!.Customer!.Name,
+            invoice.BuyerName,
+            invoice.BuyerNip,
+            invoice.BuyerAddress,
             invoice.IssueDate,
             invoice.DueDate,
             invoice.Status,
